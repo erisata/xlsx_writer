@@ -249,6 +249,16 @@ defmodule XlsxWriter do
   ## Options
 
   - `:format` - A list of format specifications (see `write/5`)
+  - `:value` - The formula's result, stored in the file as its cached value.
+    A number (integer, float or `Decimal`), a boolean, or a string: an Excel
+    error such as `"#DIV/0!"`, or else text. Without it the cached value is 0.
+
+  A file stores each formula together with its last computed result. This
+  library doesn't evaluate formulas, so the result is 0 unless `:value` gives
+  it. Excel recalculates every formula when it opens the file, but other
+  readers show the stored result: LibreOffice by default, file previewers, and
+  libraries reading the cell values. Pass `:value` for them to show the
+  formula's real result.
 
   ## Returns
 
@@ -260,7 +270,7 @@ defmodule XlsxWriter do
       ...>   XlsxWriter.new_sheet("Test")
       ...>   |> XlsxWriter.write(0, 0, 1)
       ...>   |> XlsxWriter.write(0, 1, 2)
-      ...>   |> XlsxWriter.write_formula(0, 2, "=A1+B1")
+      ...>   |> XlsxWriter.write_formula(0, 2, "=A1+B1", value: 3)
       ...>   |> XlsxWriter.write_formula(1, 2, "=A1*B1", format: [:bold])
       iex> {:ok, <<"PK", _::binary>>} = XlsxWriter.generate([sheet])
 
@@ -273,8 +283,10 @@ defmodule XlsxWriter do
     end
 
     formats = format_option!(opts)
+    result = formula_result!(Keyword.get(opts, :value))
 
-    {name, [{:write, row, col, {:formula, val, formats}} | instructions]}
+    {name,
+     [{:write, row, col, {:formula, val, result, formats}} | instructions]}
   end
 
   @doc """
@@ -892,6 +904,30 @@ defmodule XlsxWriter do
     formats = Keyword.get(opts, :format) || []
     Validation.validate_formats!(formats)
     formats
+  end
+
+  # A formula's result as rust_xlsxwriter's `Formula::set_result/1` takes it: a
+  # string it types itself (a number, TRUE/FALSE, an error, else text).
+  defp formula_result!(nil), do: nil
+  defp formula_result!(true), do: "TRUE"
+  defp formula_result!(false), do: "FALSE"
+  defp formula_result!(value) when is_binary(value), do: value
+
+  defp formula_result!(value) when is_integer(value) do
+    integer_to_float!(value)
+    Integer.to_string(value)
+  end
+
+  defp formula_result!(value) when is_float(value), do: Float.to_string(value)
+
+  defp formula_result!(%Decimal{} = value) do
+    decimal_to_float!(value)
+    Decimal.to_string(value, :normal)
+  end
+
+  defp formula_result!(value) do
+    raise ArgumentError,
+          "Formula :value must be a number, a boolean or a string, got: #{inspect(value)}"
   end
 
   # Converts an Elixir value into the cell data understood by the NIF.

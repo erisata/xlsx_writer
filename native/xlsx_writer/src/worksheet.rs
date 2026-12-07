@@ -207,11 +207,17 @@ fn write_cell(
             let format = format.cloned().unwrap_or_default();
             worksheet.write_datetime_with_format(row, column, &date_time, &format)?;
         }
-        (CellData::Formula(formula, _), Some(format)) => {
-            worksheet.write_formula_with_format(row, column, Formula::new(formula), format)?;
-        }
-        (CellData::Formula(formula, _), None) => {
-            worksheet.write_formula(row, column, Formula::new(formula))?;
+        (CellData::Formula(formula, result, _), format) => {
+            let mut formula = Formula::new(formula);
+            if let Some(result) = result {
+                formula = formula.set_result(result);
+            }
+            match format {
+                Some(format) => {
+                    worksheet.write_formula_with_format(row, column, formula, format)?
+                }
+                None => worksheet.write_formula(row, column, formula)?,
+            };
         }
         (CellData::Url(url, text, _), format) => {
             let mut link = Url::new(url);

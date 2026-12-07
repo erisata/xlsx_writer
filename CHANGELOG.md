@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### features
+
+- `write_formula/5` takes a `:value` option: the formula's result, stored as its cached value (a number, `Decimal`, boolean, or a string: an Excel error such as `"#DIV/0!"`, or else text). Without it the cached value is 0, as before. Excel recalculates formulas on open, but LibreOffice by default, file previewers and libraries reading cell values show the cached value, so a formula without `:value` showed 0 there.
+
 ## v0.11.0
 
 Input that used to crash `generate/2`, wrap around, or be silently dropped or misread now fails with an error instead. Mistakes raise `ArgumentError` when the instruction is added; anything that still reaches `generate/2` comes back as `{:error, reason}`. Input that produced a valid workbook in 0.10.4 still does, with the same output, apart from the `merge_range/7` and `autofit/1` fixes below.

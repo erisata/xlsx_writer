@@ -191,6 +191,62 @@ defmodule XlsxWriterTest do
       assert {:ok, content} = XlsxWriter.generate([sheet])
       assert <<80, _>> <> _ = content
     end
+
+    test "stores 0 as the cached result without :value" do
+      sheet =
+        XlsxWriter.new_sheet("S") |> XlsxWriter.write_formula(0, 0, "=1+1")
+
+      assert generate_part!([sheet]) =~
+               ~s(<c r="A1"><f>1+1</f><v>0</v></c>)
+    end
+
+    test "stores :value as the cached result, typed" do
+      sheet =
+        XlsxWriter.new_sheet("S")
+        |> XlsxWriter.write_formula(0, 0, "=SUM(B1:B2)", value: 3)
+        |> XlsxWriter.write_formula(1, 0, "=B1/2", value: 0.25)
+        |> XlsxWriter.write_formula(2, 0, "=B1*1.1",
+          value: Decimal.new("1234567.123456789"),
+          format: [:bold]
+        )
+        |> XlsxWriter.write_formula(3, 0, "=B1>0", value: true)
+        |> XlsxWriter.write_formula(4, 0, "=B1<0", value: false)
+        |> XlsxWriter.write_formula(5, 0, "=AVERAGE(C1:C2)", value: "#DIV/0!")
+        |> XlsxWriter.write_formula(6, 0, ~s[="a"&"<b>"], value: "a<b>")
+        |> XlsxWriter.write_formula(7, 0, "=B1", value: nil)
+
+      xml = generate_part!([sheet])
+      assert xml =~ ~s[<c r="A1"><f>SUM(B1:B2)</f><v>3</v></c>]
+      assert xml =~ ~s(<c r="A2"><f>B1/2</f><v>0.25</v></c>)
+
+      assert xml =~
+               ~r[<c r="A3" s="\d+"><f>B1\*1.1</f><v>1234567.123456789</v></c>]
+
+      assert xml =~ ~s(<c r="A4" t="b"><f>B1&gt;0</f><v>1</v></c>)
+      assert xml =~ ~s(<c r="A5" t="b"><f>B1&lt;0</f><v>0</v></c>)
+
+      assert xml =~ ~s[<c r="A6" t="e"><f>AVERAGE(C1:C2)</f><v>#DIV/0!</v></c>]
+
+      assert xml =~
+               ~s(<c r="A7" t="str"><f>"a"&amp;"&lt;b&gt;"</f><v>a&lt;b&gt;</v></c>)
+
+      assert xml =~ ~s(<c r="A8"><f>B1</f><v>0</v></c>)
+    end
+
+    test "rejects a :value it can't store" do
+      sheet = XlsxWriter.new_sheet("S")
+
+      for value <- [
+            :atom,
+            ~D[2026-01-01],
+            Decimal.new("NaN"),
+            Decimal.new("1e400")
+          ] do
+        assert_raise ArgumentError, fn ->
+          XlsxWriter.write_formula(sheet, 0, 0, "=1", value: value)
+        end
+      end
+    end
   end
 
   describe "write_url/5" do

@@ -2,7 +2,7 @@ defmodule XlsxWriter.MixProject do
   use Mix.Project
 
   @github_url "https://github.com/wkirschbaum/xlsx_writer"
-  @version "0.11.0"
+  @version "0.12.0-dev"
 
   def project do
     [

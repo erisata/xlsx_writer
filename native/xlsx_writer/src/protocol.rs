@@ -105,7 +105,8 @@ pub enum CellData<'a> {
     Boolean(bool, Vec<CellFormat>),
     Date(String, Vec<CellFormat>),
     DateTime(String, Vec<CellFormat>),
-    Formula(String, Vec<CellFormat>),
+    /// The formula and its cached result, if given.
+    Formula(String, Option<String>, Vec<CellFormat>),
     Url(String, Option<String>, Vec<CellFormat>),
     Blank(Vec<CellFormat>),
     RichString(Vec<(String, Vec<CellFormat>)>, Vec<CellFormat>),

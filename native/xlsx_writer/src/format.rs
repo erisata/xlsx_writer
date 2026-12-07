@@ -29,7 +29,7 @@ pub fn cell_format(data: &CellData) -> WriteResult<Option<Format>> {
         CellData::String(_, formats)
         | CellData::Number(_, formats)
         | CellData::Boolean(_, formats)
-        | CellData::Formula(_, formats)
+        | CellData::Formula(_, _, formats)
         | CellData::Url(_, _, formats)
         | CellData::Blank(formats)
         | CellData::RichString(_, formats) => optional_format(formats),
