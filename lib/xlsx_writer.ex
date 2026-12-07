@@ -270,8 +270,9 @@ defmodule XlsxWriter do
       ...>   XlsxWriter.new_sheet("Test")
       ...>   |> XlsxWriter.write(0, 0, 1)
       ...>   |> XlsxWriter.write(0, 1, 2)
-      ...>   |> XlsxWriter.write_formula(0, 2, "=A1+B1", value: 3)
+      ...>   |> XlsxWriter.write_formula(0, 2, "=A1+B1")
       ...>   |> XlsxWriter.write_formula(1, 2, "=A1*B1", format: [:bold])
+      ...>   |> XlsxWriter.write_formula(2, 2, "=A1-B1", value: -1)
       iex> {:ok, <<"PK", _::binary>>} = XlsxWriter.generate([sheet])
 
   """
